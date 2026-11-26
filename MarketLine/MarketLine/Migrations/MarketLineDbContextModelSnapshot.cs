@@ -631,6 +631,33 @@ namespace MarketLine.Migrations
                     b.ToTable("ProductQuestions");
                 });
 
+            modelBuilder.Entity("MarketLine.Models.ProductView", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("ViewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("UserId", "ViewedAt");
+
+                    b.ToTable("ProductViews");
+                });
+
             modelBuilder.Entity("MarketLine.Models.SupportMessage", b =>
                 {
                     b.Property<int>("Id")
@@ -993,6 +1020,23 @@ namespace MarketLine.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Item");
+                });
+
+            modelBuilder.Entity("MarketLine.Models.ProductView", b =>
+                {
+                    b.HasOne("MarketLine.Models.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MarketLine.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Item");
                 });

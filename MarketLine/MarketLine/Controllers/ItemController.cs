@@ -1,4 +1,5 @@
-﻿using MarketLine.Data;
+﻿using System.Security.Claims;
+using MarketLine.Data;
 using MarketLine.Models;
 using MarketLine.Security;
 using MarketLine.Services;
@@ -11,13 +12,20 @@ namespace MarketLine.Controllers
 {
     public class ItemController : Controller
     {
+        public const string LastViewedItemKey = "LastViewedItemId";
+
         private readonly IItemService _itemService;
         private readonly IProductQuestionService _questions;
+        private readonly IRecommendationService _recommendations;
 
-        public ItemController(IItemService itemService, IProductQuestionService questions)
+        public ItemController(
+            IItemService itemService,
+            IProductQuestionService questions,
+            IRecommendationService recommendations)
         {
             _itemService = itemService;
             _questions = questions;
+            _recommendations = recommendations;
         }
 
         /// <summary>
@@ -99,6 +107,8 @@ namespace MarketLine.Controllers
 
             ViewData["CurrentCategory"] = category ?? "All";
             ViewData["CurrentSearch"] = searchTerm;
+
+            await AttachCatalogRecommendationsAsync(catalog);
 
             return View(catalog);
         }
@@ -187,6 +197,22 @@ namespace MarketLine.Controllers
             }
 
             ViewBag.Questions = await _questions.GetByItemAsync(item.id);
+            ViewBag.SimilarProducts = (await _recommendations.GetSimilarAsync(item.id, 10)).Items;
+            HttpContext.Session.SetInt32(LastViewedItemKey, item.id);
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!string.IsNullOrWhiteSpace(userId) && item.IsLive)
+            {
+                try
+                {
+                    await _recommendations.RecordViewAsync(userId, item.id);
+                }
+                catch (Exception)
+                {
+                    // Viewing the product must not fail if optional tracking cannot be stored.
+                }
+            }
+
             return View(item);
         }
 
@@ -312,6 +338,26 @@ namespace MarketLine.Controllers
                 "popular" => "popular",
                 _ => "newest"
             };
+        }
+
+        private async Task AttachCatalogRecommendationsAsync(ItemCatalogViewModel catalog)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!string.IsNullOrWhiteSpace(userId))
+            {
+                catalog.Personalized = (await _recommendations.GetPersonalizedAsync(userId, 8)).Items;
+            }
+
+            if (catalog.Personalized.Count > 0)
+            {
+                return;
+            }
+
+            var lastViewed = HttpContext.Session.GetInt32(LastViewedItemKey);
+            if (lastViewed is > 0)
+            {
+                catalog.YouMayAlsoLike = (await _recommendations.GetSimilarAsync(lastViewed.Value, 8)).Items;
+            }
         }
     }
 }

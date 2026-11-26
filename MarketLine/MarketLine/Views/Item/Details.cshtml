@@ -164,5 +164,10 @@
         </div>
     </div>
 
+    @{
+        ViewData["TitleKey"] = "rec.similar";
+    }
+    @await Html.PartialAsync("_RecommendationCards", (IReadOnlyList<RecommendationItem>)(ViewBag.SimilarProducts ?? new List<RecommendationItem>()))
+
     @await Html.PartialAsync("_ProductQuestions", Model)
 </div>

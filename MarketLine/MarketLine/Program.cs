@@ -6,6 +6,7 @@ using MarketLine.Data;
 using MarketLine.Filters;
 using MarketLine.Localization;
 using MarketLine.Models;
+using MarketLine.Recommendations;
 using MarketLine.Security;
 using MarketLine.Services;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -107,6 +108,28 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.IsEssential = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
     options.Cookie.SecurePolicy = isProduction ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        }
+
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        }
+
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
 });
 
 var loginPermitLimit = builder.Configuration.GetValue("Security:LoginPermitLimit", 5);
@@ -194,6 +217,10 @@ builder.Services.AddScoped<IStockAlertService, StockAlertService>();
 builder.Services.AddScoped<IProductQuestionService, ProductQuestionService>();
 builder.Services.AddScoped<ISupportTicketService, SupportTicketService>();
 builder.Services.AddScoped<ISalesReportService, SalesReportService>();
+builder.Services.Configure<RecommendationOptions>(
+    builder.Configuration.GetSection(RecommendationOptions.Section));
+builder.Services.AddSingleton<IRecommendationCatalog, RecommendationCatalog>();
+builder.Services.AddScoped<IRecommendationService, RecommendationService>();
 builder.Services.AddSingleton(
     HtmlEncoder.Create(UnicodeRanges.BasicLatin, UnicodeRanges.Cyrillic, UnicodeRanges.CurrencySymbols));
 builder.Services.AddScoped<IShopText, ShopText>();
@@ -344,6 +371,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+app.MapControllers();
 
 app.MapControllerRoute(
     name: "site-page",

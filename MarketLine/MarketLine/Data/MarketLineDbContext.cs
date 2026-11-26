@@ -39,6 +39,8 @@ namespace MarketLine.Data
 
         public DbSet<SupportMessage> SupportMessages { get; set; }
 
+        public DbSet<ProductView> ProductViews { get; set; }
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             builder.Entity<Category>().HasData(
@@ -214,6 +216,21 @@ namespace MarketLine.Data
                 .WithMany()
                 .HasForeignKey(message => message.UserId)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            builder.Entity<ProductView>()
+                .HasIndex(view => new { view.UserId, view.ViewedAt });
+
+            builder.Entity<ProductView>()
+                .HasOne<User>()
+                .WithMany()
+                .HasForeignKey(view => view.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<ProductView>()
+                .HasOne(view => view.Item)
+                .WithMany()
+                .HasForeignKey(view => view.ItemId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

@@ -166,6 +166,17 @@
                 </div>
             </form>
 
+            @if (Model.Personalized.Count > 0)
+            {
+                ViewData["TitleKey"] = "rec.forYou";
+                @await Html.PartialAsync("_RecommendationCards", (IReadOnlyList<RecommendationItem>)Model.Personalized)
+            }
+            else if (Model.YouMayAlsoLike.Count > 0)
+            {
+                ViewData["TitleKey"] = "rec.alsoLike";
+                @await Html.PartialAsync("_RecommendationCards", (IReadOnlyList<RecommendationItem>)Model.YouMayAlsoLike)
+            }
+
             @if (Model.Items.Count == 0)
             {
                 <div class="alert alert-warning text-center" role="alert">

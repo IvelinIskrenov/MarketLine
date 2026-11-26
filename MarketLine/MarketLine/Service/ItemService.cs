@@ -1,6 +1,7 @@
 ﻿using MarketLine.Data;
 using MarketLine.Localization;
 using MarketLine.Models;
+using MarketLine.Recommendations;
 using MarketLine.Security;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,11 +11,16 @@ namespace MarketLine.Services
     {
         private readonly MarketLineDbContext _context;
         private readonly IStockAlertService _alerts;
+        private readonly IRecommendationCatalog _recommendations;
 
-        public ItemService(MarketLineDbContext context, IStockAlertService alerts)
+        public ItemService(
+            MarketLineDbContext context,
+            IStockAlertService alerts,
+            IRecommendationCatalog recommendations)
         {
             _context = context;
             _alerts = alerts;
+            _recommendations = recommendations;
         }
 
         public async Task<IEnumerable<Item>> GetAllItemsAsync()
@@ -165,6 +171,7 @@ namespace MarketLine.Services
             await _context.SaveChangesAsync();
             ItemInventoryData.EnsureVariants(item);
             await _context.SaveChangesAsync();
+            _recommendations.Invalidate();
         }
 
         public async Task UpdateItemAsync(Item item)
@@ -208,6 +215,7 @@ namespace MarketLine.Services
             }
 
             await _context.SaveChangesAsync();
+            _recommendations.Invalidate();
             await _alerts.NotifyRestockAsync(item.id);
         }
 
@@ -220,8 +228,11 @@ namespace MarketLine.Services
                 _context.StockAlerts.RemoveRange(alerts);
                 var questions = await _context.ProductQuestions.Where(question => question.ItemId == id).ToListAsync();
                 _context.ProductQuestions.RemoveRange(questions);
+                var views = await _context.ProductViews.Where(view => view.ItemId == id).ToListAsync();
+                _context.ProductViews.RemoveRange(views);
                 _context.Items.Remove(item);
                 await _context.SaveChangesAsync();
+                _recommendations.Invalidate();
             }
         }
 

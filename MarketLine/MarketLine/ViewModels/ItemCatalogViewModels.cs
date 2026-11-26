@@ -18,6 +18,8 @@ namespace MarketLine.Models
         public List<string> Brands { get; set; } = new();
         public List<string> Features { get; set; } = new();
         public List<Category> Categories { get; set; } = new();
+        public List<RecommendationItem> Personalized { get; set; } = new();
+        public List<RecommendationItem> YouMayAlsoLike { get; set; } = new();
     }
 
     public class ItemSuggestion
